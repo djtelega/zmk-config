@@ -1,0 +1,78 @@
+#include <dt-bindings/zmk/matrix_transform.h>
+
+/ {
+    chosen {
+        zmk,kscan = &kscan0;
+    };
+
+    kscan0: kscan {
+        compatible = "zmk,kscan-gpio-matrix";
+        label = "KSCAN";
+        wakeup-source;
+        diode-direction = "col2row";
+
+        col-gpios
+            = <&pro_micro 1 GPIO_ACTIVE_HIGH>   // C0 -> P0.06 (TX)
+            , <&pro_micro 0 GPIO_ACTIVE_HIGH>   // C1 -> P0.08 (RX)
+            , <&pro_micro 21 GPIO_ACTIVE_HIGH>  // C2 -> P0.31
+            , <&pro_micro 20 GPIO_ACTIVE_HIGH>  // C3 -> P0.29
+            , <&pro_micro 19 GPIO_ACTIVE_HIGH>  // C4 -> P0.02
+            , <&pro_micro 18 GPIO_ACTIVE_HIGH>  // C5 -> P1.15
+            , <&pro_micro 15 GPIO_ACTIVE_HIGH>  // C6 -> P1.13
+            , <&pro_micro 14 GPIO_ACTIVE_HIGH>  // C7 -> P1.11
+            , <&pro_micro 16 GPIO_ACTIVE_HIGH>  // C8 -> P0.10
+            , <&pro_micro 10 GPIO_ACTIVE_HIGH>  // C9 -> P0.09
+            , <&pro_micro 9 GPIO_ACTIVE_HIGH>   // C10 -> P1.06
+            , <&pro_micro 8 GPIO_ACTIVE_HIGH>   // C11 -> P1.04
+            , <&pro_micro 7 GPIO_ACTIVE_HIGH>   // C12 -> P0.11
+            , <&pro_micro 6 GPIO_ACTIVE_HIGH>   // C13 -> P1.00
+            , <&pro_micro 5 GPIO_ACTIVE_HIGH>   // C14 -> P0.24
+            , <&pro_micro 4 GPIO_ACTIVE_HIGH>   // C15 -> P0.22
+            , <&gpio1 1 GPIO_ACTIVE_HIGH>       // C16 -> P1.01 (п'ятачок 101)
+            ;
+
+        row-gpios
+            = <&pcf8574 0 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R0
+            , <&pcf8574 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R1
+            , <&pcf8574 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R2
+            , <&pcf8574 3 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R3
+            , <&pcf8574 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R4
+            , <&pcf8574 5 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R5
+            , <&pcf8574 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R6
+            , <&pcf8574 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)> // R7
+            ;
+    };
+};
+
+&pinctrl {
+    i2c0_default: i2c0_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 0, 17)>, // SDA -> 017
+                    <NRF_PSEL(TWIM_SCL, 0, 20)>; // SCL -> 020
+            bias-pull-up; // Внутрішня підтяжка для голої PCF8574T
+        };
+    };
+
+    i2c0_sleep: i2c0_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 0, 17)>,
+                    <NRF_PSEL(TWIM_SCL, 0, 20)>;
+            low-power-enable;
+        };
+    };
+};
+
+&i2c0 {
+    status = "okay";
+    pinctrl-0 = <&i2c0_default>;
+    pinctrl-1 = <&i2c0_sleep>;
+    pinctrl-names = "default", "sleep";
+
+    pcf8574: pcf8574@20 {
+        compatible = "nxp,pcf857x";
+        reg = <0x20>;
+        gpio-controller;
+        #gpio-cells = <2>;
+        ngpios = <8>;
+    };
+};
